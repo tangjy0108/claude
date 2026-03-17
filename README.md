@@ -1,46 +1,99 @@
-# BTC/USDT 15min Strategy Research
+# BTC Strategy Research Workspace
 
-**Date**: 2026-03-13 | **Data**: Binance BTC/USDT 15min 2018-2024
+## Current Status
 
-## Splits
-- Train: 2018-01-01 – 2020-12-31
-- Validation: 2021-01-01 – 2022-12-31
-- Test: 2023-01-01 – 2024-12-31
-- Blind (NEVER USED): 2025-01-01+
+This repo is an active research workspace for interpretable multi-asset crypto strategy research on:
+- `BTC`
+- `ETH`
+- `ADA`
 
-## Final Winner: S5_Combined (Stability-Adjusted)
+Data:
+- 15-minute OHLCV
 
-**Params:** `{'lookback': 10, 'fvg_window': 20, 'rsi_period': 10, 'rsi_ob': 65, 'rsi_os': 35, 'atr_mult_sl': 1.0, 'rr_ratio': 1.5}`
+Validation standard:
+- `train -> val -> test -> blind`
+- fees and slippage included in practical strategy searches
 
-| Phase | Sharpe | Ann Return | Max DD | Win Rate | Trades |
-| --- | --- | --- | --- | --- | --- |
-| Train | 6.568 | 226.0% | -8.6% | 77.4% | 1037 |
-| Val | 7.461 | 434.0% | -4.8% | 76.2% | 887 |
-| Test | 5.292 | 109.8% | -5.1% | 75.6% | 984 |
+Important:
+- Earlier "winner" results from the original pipeline are not treated as production-valid anymore.
+- Later research showed that the strongest early results were contaminated by look-ahead bias or did not survive stricter out-of-sample testing.
 
-## Overfitting Check
-- Val Sharpe: 7.4614 | Test Sharpe: 5.2920 | Threshold: 4.4768
-- **PASS — NO OVERFITTING**
+## What Has Been Learned So Far
 
-## Stress Tests
-| Period | Sharpe | Pass |
-| --- | --- | --- |
-| bull | 8.053 | YES |
-| bear | 6.745 | YES |
-| ranging | 5.349 | YES |
+### 1. Raw breakout is not enough
 
-## Strategy Selection History
-| Strategy | Status | Reason |
-| --- | --- | --- |
-| S1_SMC | Eliminated | Negative Sharpe (-2.56 train) |
-| S2_ICT | Eliminated | Negative Sharpe (-1.38 train) |
-| S3_Harmonic | Eliminated | Too few trades (10 < 300) |
-| S4_Wyckoff | Eliminated | 0 trades generated |
-| S5_Combined | **WINNER** | Best stability-adjusted score |
-| S6_Free | Eliminated | Negative Sharpe (-1.93 train) |
+Files:
+- `breakout_structure_research.py`
+- `break_definition_research.py`
+- `failed_break_research.py`
+- `break_acceptance_research.py`
 
-## Notes
-- Initial selection triggered overfitting rule (Test 4.281 < 0.6×Val 7.716 = 4.629)
-- Fix applied: stability-adjusted selection (cap val contribution at 1.3×train)
-- All performance targets met on test set
-- All stress tests pass (bull/bear/ranging Sharpe > 0.5)
+Summary:
+- Simple break events do not produce a stable cross-asset continuation edge.
+- Break logic may still matter, but not as a standalone universal strategy.
+
+### 2. Higher-timeframe context helps, but not enough by itself
+
+Files:
+- `htf_context_research.py`
+- `mtf_formula_research.py`
+- `tradable_formula_search.py`
+- `specialized_formula_search.py`
+
+Summary:
+- `1h` and `4h` context added information.
+- The best candidate was a specialized upside continuation setup.
+- It still did not become a reliable universal live-ready formula.
+
+### 3. Naive reversion and naive pullback acceptance also failed
+
+Files:
+- `value_reversion_strategy_search.py`
+- `trend_pullback_acceptance_search.py`
+- `research_update_2026-03-17.md`
+
+Summary:
+- "Far from value + rejection = revert" was too naive.
+- "Trend pullback + one strong 15m bar = continuation" was also too fragile.
+
+## Active Research Method
+
+The current process is now:
+
+1. Start with a high-sample event family.
+2. Measure the baseline behavior first.
+3. Diagnose what the baseline is missing.
+4. Add one improvement at a time.
+5. Require the idea to survive `val`, `test`, and `blind`.
+6. Update the repo notes and push after each research round.
+
+This is the opposite of stacking many indicators and hoping a low-sample setup works.
+
+## Current Priority
+
+The next strategy family should focus on:
+
+`value-area re-acceptance sequence`
+
+Working idea:
+- a higher-timeframe directional bias exists
+- price interacts with a `1h/4h` value area
+- price regains or leaves that area in one direction
+- the next few bars confirm that acceptance instead of immediately failing
+
+The main goal is to find a structure with:
+- more trades
+- clearer failure modes
+- more obvious room for iterative improvement
+
+## Key Research Notes
+
+Start here:
+- `strategy_failure_lessons.md`
+- `research_update_2026-03-17.md`
+- `research_operating_principles.md`
+
+Recent reports:
+- `value_reversion_strategy_report.md`
+- `trend_pullback_acceptance_report.md`
+- `practical_formula_candidate.md`

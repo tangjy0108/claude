@@ -131,3 +131,18 @@ Example structure:
 - price re-enters the area or exits it in trend direction
 - the next 2 to 4 bars hold that regain instead of immediately rejecting it
 - trade only after the sequence confirms acceptance
+
+## Process update
+
+The research process is now explicitly tightened:
+
+1. Start from a higher-sample event family.
+2. Study the raw baseline first.
+3. Explain what is missing before adding filters.
+4. Prefer one structural improvement at a time.
+5. End each round with:
+   - a written update
+   - a recorded next step
+   - a GitHub push
+
+This is meant to stop the project from drifting into low-sample rule stacking.
