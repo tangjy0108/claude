@@ -1,0 +1,71 @@
+//@version=5
+// Strategy: BTC Donchian Breakout v3 (Fully Causal — Zero Look-Ahead)
+// Sharpe: Train=-1.965 | Val=-3.376 | Test=-3.067
+// Ann Return Test: -46.8% | Max DD: -72.7% | WR: 28.8%
+strategy("BTC Donchian Breakout [Causal]", overlay=true,
+         default_qty_type=strategy.percent_of_equity, default_qty_value=100,
+         commission_type=strategy.commission.percent, commission_value=0.1, pyramiding=0)
+
+// === PARAMETERS ===
+don_len     = input.int(30,   "Donchian Period",      minval=10,  maxval=200)
+vol_len     = input.int(20,   "Volume MA Period",     minval=10,  maxval=100)
+vol_mult    = input.float(1.5,   "Volume Surge Mult",    minval=1.0, maxval=5.0, step=0.1)
+adx_thresh  = input.int(22,  "ADX Threshold",        minval=10,  maxval=40)
+rsi_len     = input.int(14,  "RSI Period",           minval=5,   maxval=30)
+rsi_ob      = input.int(75,      "RSI Overbought",       minval=55,  maxval=85)
+rsi_os      = input.int(25,      "RSI Oversold",         minval=15,  maxval=45)
+atr_sl_mult = input.float(2.0, "ATR SL Mult",        minval=0.5, maxval=5.0, step=0.1)
+rr_ratio    = input.float(2.5,  "RR Ratio",             minval=1.0, maxval=5.0, step=0.1)
+cool_bars   = input.int(2,   "Cooldown Bars",        minval=1,   maxval=20)
+max_hold    = input.int(192,                "Max Hold Bars (48h)")
+
+// === INDICATORS (all causal - no future data) ===
+// Donchian channel: use previous bar's high/low to avoid current-bar lookahead
+don_high    = ta.highest(high[1], don_len)   // highest of PREVIOUS don_len bars
+don_low     = ta.lowest(low[1],  don_len)    // lowest  of PREVIOUS don_len bars
+vol_ma      = ta.sma(volume, vol_len)
+atr_val     = ta.atr(14)
+rsi_val     = ta.rsi(close, rsi_len)
+[di_p, di_m, adx_val] = ta.dmi(14, 14)
+
+// === SIGNALS ===
+vol_surge   = volume > vol_mult * vol_ma
+adx_ok      = adx_val > adx_thresh
+adx_rising  = adx_val > adx_val[3]
+
+// Cooldown: track bars since last trade
+var int bars_since_trade = cool_bars + 1
+bars_since_trade := bars_since_trade + 1
+if strategy.closedtrades > strategy.closedtrades[1]
+    bars_since_trade := 0
+
+cool_ok = bars_since_trade >= cool_bars
+
+long_sig  = close > don_high and vol_surge and (adx_ok or adx_rising) and rsi_val < rsi_ob and di_p > di_m and cool_ok
+short_sig = close < don_low  and vol_surge and (adx_ok or adx_rising) and rsi_val > rsi_os and di_m > di_p and cool_ok
+
+// === ENTRY / EXIT ===
+long_sl   = close - atr_sl_mult * atr_val
+long_tp   = close + rr_ratio * atr_sl_mult * atr_val
+short_sl  = close + atr_sl_mult * atr_val
+short_tp  = close - rr_ratio * atr_sl_mult * atr_val
+
+if long_sig and strategy.position_size == 0
+    strategy.entry("Long",  strategy.long)
+    strategy.exit("LX", "Long",  stop=long_sl,  limit=long_tp)
+
+if short_sig and strategy.position_size == 0
+    strategy.entry("Short", strategy.short)
+    strategy.exit("SX", "Short", stop=short_sl, limit=short_tp)
+
+if strategy.position_size != 0 and bar_index - strategy.opentrades.entry_bar_index(0) >= max_hold
+    strategy.close_all("Timeout")
+
+// === PLOTS ===
+plot(don_high, "Don High", color=color.new(color.green, 70), linewidth=1)
+plot(don_low,  "Don Low",  color=color.new(color.red,   70), linewidth=1)
+plotshape(long_sig,  style=shape.triangleup,   location=location.belowbar,
+          color=color.new(color.green, 0), size=size.small)
+plotshape(short_sig, style=shape.triangledown, location=location.abovebar,
+          color=color.new(color.red,   0), size=size.small)
+bgcolor(adx_ok ? color.new(color.blue, 95) : na, title="ADX Trending")

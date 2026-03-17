@@ -1,0 +1,101 @@
+======================================================================
+  S6_Redesign: Donchian Breakout (fully causal, no look-ahead)
+======================================================================
+[DATA] Loaded 279,989 bars from cache: 2018-01-01 00:00:00 to 2026-01-01 04:45:00
+[DATA] 244,929 bars
+[SPLITS] Train=104,656 Val=69,916 Test=70,072
+[SCAN v3] 200 combos (of 34992 possible)...
+  40/200 | Passing: 14 | Best train Sh: -2.280
+  80/200 | Passing: 17 | Best train Sh: -1.965
+  120/200 | Passing: 19 | Best train Sh: -1.965
+  160/200 | Passing: 19 | Best train Sh: -1.965
+  200/200 | Passing: 19 | Best train Sh: -1.965
+  Total passing: 19/200
+
+  Top 5 passing:
+    #    Tr_Sh    Vl_Sh   Ratio     Stab    N_tr    N_vl  Params
+    1   -1.965   -3.376    1.72  -2.8116     758     583  {'don_period': 30, 'vol_period': 20, 'vol_mult': 1.5, 'adx_thresh': 22, 'rsi_period': 14, 'rsi_ob': 75, 'rsi_os': 25, 'atr_mult_sl': 2.0, 'rr_ratio': 2.5, 'cool_bars': 2}
+    2   -2.636   -3.336    1.27  -3.0560     735     576  {'don_period': 20, 'vol_period': 30, 'vol_mult': 1.5, 'adx_thresh': 26, 'rsi_period': 14, 'rsi_ob': 70, 'rsi_os': 25, 'atr_mult_sl': 1.0, 'rr_ratio': 2.5, 'cool_bars': 8}
+    3   -3.005   -3.152    1.05  -3.0931     872     699  {'don_period': 20, 'vol_period': 20, 'vol_mult': 1.5, 'adx_thresh': 22, 'rsi_period': 14, 'rsi_ob': 70, 'rsi_os': 25, 'atr_mult_sl': 1.0, 'rr_ratio': 2.5, 'cool_bars': 4}
+    4   -2.567   -3.505    1.37  -3.1299     832     626  {'don_period': 30, 'vol_period': 30, 'vol_mult': 1.5, 'adx_thresh': 22, 'rsi_period': 14, 'rsi_ob': 75, 'rsi_os': 25, 'atr_mult_sl': 1.5, 'rr_ratio': 2.0, 'cool_bars': 2}
+    5   -2.995   -3.393    1.13  -3.2340     816     560  {'don_period': 20, 'vol_period': 30, 'vol_mult': 1.2, 'adx_thresh': 26, 'rsi_period': 14, 'rsi_ob': 75, 'rsi_os': 35, 'atr_mult_sl': 2.0, 'rr_ratio': 1.5, 'cool_bars': 4}
+
+[WINNER] {'don_period': 30, 'vol_period': 20, 'vol_mult': 1.5, 'adx_thresh': 22, 'rsi_period': 14, 'rsi_ob': 75, 'rsi_os': 25, 'atr_mult_sl': 2.0, 'rr_ratio': 2.5, 'cool_bars': 2}
+  Train: Sharpe=-1.9648  N=758  Ann=-43.5%  DD=-83.2%  WR=29.2%
+  Val:   Sharpe=-3.3761  N=583  Ann=-65.3%  DD=-90.3%  WR=26.1%
+
+[TEST]
+  Test: Sharpe=-3.0673  N=638  Ann=-46.8%  DD=-72.7%  WR=28.8%
+
+[OVERFIT] Val=-3.376 Test=-3.067 Thresh=-2.026 -> OVERFITTING
+  Trying next stable params...
+  -> Val=-3.336 Test=-4.136 -> OVERFIT
+  -> Val=-3.152 Test=-4.863 -> OVERFIT
+  -> Val=-3.505 Test=-4.304 -> OVERFIT
+  -> Val=-3.393 Test=-4.009 -> OVERFIT
+  -> Val=-3.773 Test=-4.607 -> OVERFIT
+  -> Val=-4.295 Test=-3.491 -> OVERFIT
+  -> Val=-3.610 Test=-3.424 -> OVERFIT
+  -> Val=-3.622 Test=-4.905 -> OVERFIT
+  -> Val=-4.131 Test=-3.794 -> OVERFIT
+  -> Val=-4.273 Test=-3.876 -> OVERFIT
+  -> Val=-4.159 Test=-3.608 -> OVERFIT
+  -> Val=-4.439 Test=-4.540 -> OVERFIT
+  -> Val=-4.739 Test=-5.674 -> OVERFIT
+  -> Val=-4.617 Test=-5.550 -> OVERFIT
+  -> Val=-4.482 Test=-6.602 -> OVERFIT
+  -> Val=-5.393 Test=-5.480 -> OVERFIT
+  -> Val=-5.786 Test=-7.263 -> OVERFIT
+  -> Val=-5.829 Test=-8.445 -> OVERFIT
+
+[STRESS]
+  [bull] Sharpe=-4.739 Trades=388 Ann=-80.6%
+  [bear] Sharpe=-2.487 Trades=257 Ann=-46.8%
+  [ranging] Sharpe=-0.982 Trades=224 Ann=-22.0%
+
+[SLIPPAGE] Test set slippage sweep...
+  0.00% slip: Sharpe=-3.067  Ann=-46.8%  DD=-72.7%
+  0.05% slip: Sharpe=-4.553  Ann=-60.9%  DD=-85.0%  drop 48.5%
+  0.10% slip: Sharpe=-5.976  Ann=-71.1%  DD=-91.7%  drop 94.8%  <- SENSITIVE
+  0.20% slip: Sharpe=-8.632  Ann=-84.3%  DD=-97.5%  drop 181.4%  <- SENSITIVE
+
+[CHARTS]
+[CHART] C:\Users\lini\Downloads\btc-strategy\charts\equity_curve.png
+[CHART] C:\Users\lini\Downloads\btc-strategy\charts\monthly_trades.png
+[CHART] C:\Users\lini\Downloads\btc-strategy\charts\market_regime_performance.png
+[CHART] C:\Users\lini\Downloads\btc-strategy\charts\v1_v2_v3_evolution.png
+[PINE] C:\Users\lini\Downloads\btc-strategy\strategy_v3.pine
+[REPORT] C:\Users\lini\Downloads\btc-strategy\report_v3.md
+
+======================================================================
+  v3 FINAL SUMMARY
+======================================================================
+
+  Strategy: Donchian Breakout (fully causal, no look-ahead)
+  Params:   {'don_period': 30, 'vol_period': 20, 'vol_mult': 1.5, 'adx_thresh': 22, 'rsi_period': 14, 'rsi_ob': 75, 'rsi_os': 25, 'atr_mult_sl': 2.0, 'rr_ratio': 2.5, 'cool_bars': 2}
+
+  TRAIN  Sh=-1.965  N=758  Ann=-43.5%  DD=-83.2%  WR=29.2%
+  VAL    Sh=-3.376  N=583  Ann=-65.3%  DD=-90.3%  WR=26.1%
+  TEST   Sh=-3.067  N=638  Ann=-46.8%  DD=-72.7%  WR=28.8%
+
+  Overfitting: YES
+
+  Stress Tests:
+    bull    : Sh=-4.739  FAIL
+    bear    : Sh=-2.487  FAIL
+    ranging : Sh=-0.982  FAIL
+
+  Slippage (0.1% drop): 94.8% -> SENSITIVE
+
+  Targets:
+    FAIL: Sharpe > 1.0
+    FAIL: Ann Ret > 30%
+    FAIL: Max DD < 25%
+    FAIL: Win Rate > 45%
+    PASS: Test Trades>=200
+    PASS: Train Trades>=300
+    PASS: Val Trades>=200
+    PASS: Monthly Min>=8
+    PASS: Monthly Max<=200
+
+Done.

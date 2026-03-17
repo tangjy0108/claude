@@ -1,0 +1,154 @@
+目前這個資料夾做過的研究整理
+================================
+
+1. 研究主線
+- 主研究是 BTC/USDT 15 分鐘策略研究，資料區間大致為 2018-01-01 到 2024-12-31。
+- 資料切分方式固定為：
+  Train: 2018-01-01 ~ 2020-12-31
+  Val:   2021-01-01 ~ 2022-12-31
+  Test:  2023-01-01 ~ 2024-12-31
+- 研究目標是找出在 train / val / test 都能過門檻、而且不要過度擬合的短線策略。
+- 主要門檻包含：Sharpe > 1、年化報酬 > 30%、最大回撤 < 25%、勝率 > 45%，以及交易數量和月交易數限制。
+
+2. v1: 原始多策略搜尋 (`research.py`)
+- 研究了 6 類策略：S1_SMC、S2_ICT、S3_Harmonic、S4_Wyckoff、S5_Combined、S6_Free。
+- 第一輪結果由 S5_Combined 勝出，當時報告寫出來的成績非常好：
+  Train Sharpe 6.568
+  Val Sharpe 7.461
+  Test Sharpe 5.292
+- 但 run_log 顯示原始最佳版本其實有 overfitting 問題，且後來發現這個高績效並不可信。
+- v1 產出物包含：
+  `report.md`
+  `README.md`
+  `strategy.pine`
+  `charts/strategy_comparison.png`
+  其他績效圖
+
+3. 過擬合修正 (`fix_overfitting.py`)
+- 後來不是直接相信 v1 結果，而是另外做了一次「穩定性調整」的選參：
+  新分數 = 0.6 * capped_val + 0.4 * train
+  其中 capped_val 會限制 val Sharpe 不要比 train 高太多。
+- 這一步的目的，是避免挑到只在 validation 特別漂亮、但其實不穩定的參數。
+- 修正後仍然選到 S5_Combined，但這只是 selection method 的修正，不是交易邏輯的 bug 修正。
+
+4. v2: 修 look-ahead bias 與交易邏輯 bug (`research_v2.py`)
+- 這一版是整個研究最重要的轉折，因為真的去修掉了策略中的偏差：
+  1. pivot 偵測改成 causal，不在當前 bar 偷看未來 pivot
+  2. FVG 必須出現在 BOS 之前，避免條件順序錯亂
+  3. 停損改用實際進場價，不再用 signal bar close
+- 修完後，原本 v1 很強的 S5_Combined 幾乎完全失效：
+  Train Sharpe -0.864
+  Val Sharpe -1.879
+  Test Sharpe -1.632
+- 結論很明確：v1 的優秀結果主要來自 look-ahead bias，不是真實 edge。
+- v2 也做了滑價敏感度測試，test set 結果顯示：
+  0.1% slippage 讓 Sharpe 惡化約 195.8%
+- 代表即使修完 bug，策略仍然對交易成本非常敏感。
+- v2 產出物包含：
+  `report_v2.md`
+  `research_v2.py`
+  `charts/v1_vs_v2_comparison.png`
+
+5. v3: 完全因果的 Donchian breakout 重設計 (`research_v3.py`)
+- 因為 S5 修完後沒 edge，所以另外設計了新的 S6_Donchian breakout。
+- 設計原則是完全 causal：
+  不用 pivot
+  Donchian channel 只看過去 bars
+  搭配 volume surge、ADX、RSI、DI filter
+  有 cooldown 避免過度交易
+- 這版的目的很明確：確認在完全沒有前視偏差時，是否還能做出正向短線策略。
+- 結果仍然不理想：
+  Train Sharpe -1.965
+  Val Sharpe -3.376
+  Test Sharpe -3.067
+- 壓力測試在 bull / bear / ranging 都失敗。
+- 0.1% slippage 仍會讓 Sharpe 再惡化約 94.8%。
+- 結論：v3 雖然比 v1 更可信，但目前沒有可交易的 edge。
+- v3 產出物包含：
+  `report_v3.md`
+  `research_v3.py`
+  `strategy_v3.pine`
+  `charts/v1_v2_v3_evolution.png`
+
+6. 滑價與多資產延伸 (`slippage_test.py`)
+- 有另外寫一支腳本要測：
+  BTC / ETH / ADA
+  不同 slippage 條件
+  並產生 `slippage_report.md` 與額外圖表
+- 但目前資料夾裡沒有看到：
+  `slippage_report.md`
+  `charts/slippage_sensitivity.png`
+  `charts/multi_asset_slippage_heatmap.png`
+- 加上你畫面裡顯示 `slippage_test.py` 曾經 exit code 1，推測這條研究線還沒成功產出完整結果。
+
+7. 其他支線
+- `btc_strategy.py` 是更早期的一條獨立原型，使用日線 `BTC-USD`、RSI + MACD + Bollinger Bands。
+- 這條線和後面的 Binance 15 分鐘主研究不同，而且目前資料夾裡也沒有看到它產生的 `btc_report.txt`。
+- 所以目前真正有完整研究結果、可當主線參考的，還是 v1 / v2 / v3 這三版。
+
+8. 目前最重要的研究結論
+- v1 的漂亮績效不可信，因為核心 edge 來自 look-ahead bias。
+- v2 修正偏差後，原策略沒有正向績效。
+- v3 改成完全 causal 的 breakout 之後，仍然沒有找到可交易 edge。
+- 目前這個資料夾的價值，不是在「找到可上線策略」，而是在「排除了幾條看起來有效但其實不可靠的路」。
+- 已經建立出一個相對完整的研究框架：資料切分、回測、過擬合檢查、壓力測試、滑價測試、Pine Script 輸出、圖表報告。
+
+之後要幹嘛
+============
+
+下一步最建議做的是：先做 strategy survey，再開始下一輪研究。
+
+我認為目前最大的問題，不是參數還沒調好，而是策略假說的來源太弱。
+如果只是把常見指標湊在一起，很容易得到看起來合理、但其實沒有真實 edge 的模型。
+前面 v1 / v2 / v3 的結果，某種程度上已經證明這件事。
+
+建議順序：
+
+1. 先做一輪 strategy survey
+- 先整理別人常見的 BTC / crypto 短線策略設計框架，而不是直接從手上指標開始拼。
+- survey 重點不是抄策略，而是找出「背後的市場機制」與「可驗證的假說」。
+- 例如可以分成幾類：
+  breakout / trend following
+  mean reversion
+  market microstructure / liquidity sweep
+  funding / basis / perp-specific edge
+  session effect / intraday seasonality
+  volatility expansion / contraction
+
+2. survey 完再決定要測什麼假說
+- 下一輪應該先寫「研究假說清單」，再挑 2 到 3 條最合理的路線實作。
+- 每條假說都要先回答：
+  為什麼理論上會有效
+  在 BTC 15m 為什麼可能存在
+  需要哪些資料欄位
+  交易成本下還有沒有機會活下來
+
+3. 凍結 v1 / v2 / v3，建立研究結論頁
+- 可以新增一份最終總結，例如 `final_research_summary.md`。
+- 把「哪些策略被排除、為什麼被排除」正式記錄下來，避免之後重複踩坑。
+- 目前這三版更像是負面研究結果，但其實很有價值，因為它們幫你排除了幾條錯路。
+
+4. 把 `slippage_test.py` 跑通
+- 先確認它為什麼失敗。
+- 把 BTC / ETH / ADA 的多資產結果真的產出來。
+- 這一步很重要，因為 survey 之後的新假說也需要同樣的成本與跨資產檢查流程。
+
+5. 下一輪研究從「市場機制」出發，不從指標出發
+- 不要先想 RSI、MACD、ADX 要怎麼組。
+- 要先想市場裡是否真的有可重複的行為，例如：
+  趨勢延續
+  區間假突破後回歸
+  特定時段的波動擴張
+  永續合約結構帶來的偏差
+- 指標應該只是把假說具體化的工具，不是策略本身。
+
+6. 先把交易成本當成第一級限制
+- 新策略在最早期篩選就應該直接納入 fee + slippage。
+- 不要等最後才做成本測試，否則很容易再次得到紙上高 Sharpe。
+
+7. 加一個真正的 blind test 流程
+- 現在設計上有保留 2025-01-01 之後做 blind，但目前結果檔裡沒有看到真的使用這段資料。
+- 下一輪找到候選策略後，應該先鎖參數，再只跑一次 blind。
+
+一句話總結：
+目前這個資料夾已經完成了「抓 bug、排除假 edge、建立研究流程」；下一步最合理的方向，是先 survey 別人怎麼從市場機制出發設計策略，再用這套乾淨流程驗證新的交易假說，而不是繼續把現有指標往上堆。

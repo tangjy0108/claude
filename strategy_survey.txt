@@ -1,0 +1,314 @@
+BTC / Crypto 短線策略 Survey
+=============================
+
+日期: 2026-03-13
+目的: 先 survey 別人怎麼從市場機制出發設計策略，再決定下一輪要實作的假說。
+
+一、先講結論
+---------------
+
+我認同目前最合理的方向是:
+不要再從手上現成指標出發亂組策略，而是先從「市場中可能真的存在的可重複行為」出發。
+
+目前 survey 下來，最值得優先研究的不是 SMC / FVG 這類主觀結構，
+而是以下 4 類比較有文獻或市場結構支撐的方向:
+
+1. intraday momentum / reversal
+2. session / time-of-day effect
+3. liquidity / volatility regime filter
+4. perpetual futures funding / basis / cross-venue structure
+
+這 4 類的共同點是:
+- 比較接近可量化的市場機制
+- 比較容易做成 causal 規則
+- 比較適合放進你現在已經有的回測流程
+
+
+二、survey 到的重點
+-------------------
+
+A. Intraday momentum / reversal 不是亂猜，文獻裡真的有
+
+1. Bitcoin intraday time-series momentum
+來源:
+- https://centaur.reading.ac.uk/id/eprint/100181
+
+重點:
+- Shen, Urquhart, Wang (2022) 指出 Bitcoin 存在 intraday time-series momentum。
+- 論文摘要提到: first half-hour positively predicts the last half-hour return。
+- 另外也指出高交易量或高波動的時段，predictability 更強。
+
+對我們的啟發:
+- 下一輪不一定要做「突破後追價」這種粗糙 breakout。
+- 可以先做更簡單的時間切片 momentum 假說:
+  早段報酬是否能預測晚段報酬
+  高量 / 高波動時段是否放大這種效果
+
+
+2. Crypto market 同時存在 intraday momentum 與 reversal
+來源:
+- https://doi.org/10.1016/j.najef.2022.101733
+- https://www.sciencedirect.com/science/article/abs/pii/S1062940822000833
+
+重點:
+- Wen, Bouri, Xu, Zhao (2022) 發現 crypto intraday return predictability 同時包含 momentum 和 reversal。
+- 論文也指出這些型態會受以下因素影響:
+  price jumps
+  FOMC announcement
+  liquidity
+  COVID / regime change
+- 他們的 timing strategy 在研究中優於 buy-and-hold benchmark。
+
+對我們的啟發:
+- 下一輪不要假設市場只有 trend following。
+- 更合理的研究方式是:
+  先把「同一天內不同時段的 return predictability」測出來，
+  再分 regime 看是 momentum 還是 reversal 比較強。
+
+
+3. 高頻 momentum 在 crypto 並不是孤例
+來源:
+- https://doi.org/10.1016/j.ribaf.2019.101176
+- https://www.sciencedirect.com/science/article/abs/pii/S0275531919308062
+
+重點:
+- Chu, Chan, Zhang (2020) 研究 high frequency momentum trading with cryptocurrencies。
+- 結論不是說「任意 momentum 都有效」，
+  而是指出高頻 momentum 類策略在 crypto 有研究價值與實務潛力。
+
+對我們的啟發:
+- momentum 類不是不能做，但要先定義清楚:
+  哪個 lookback
+  哪個 holding period
+  哪個 regime 下有效
+  成本後是否還活得下來
+
+
+B. Crypto 回報本來就常被 momentum 與 attention 驅動
+
+4. Risks and Returns of Cryptocurrency
+來源:
+- https://www.nber.org/papers/w24877
+
+重點:
+- Liu and Tsyvinski (2018, later published in RFS) 指出 crypto returns 存在 strong time-series momentum effect。
+- 另外 investor attention proxies 也能預測回報。
+
+對我們的啟發:
+- 下一輪研究不應該把 momentum 當成「土法煉鋼」。
+- 反而應該把它當成 base hypothesis，再去問:
+  這個 momentum 在 intraday 上怎麼表現
+  在 BTC 15m 是否需要 liquidity / volatility filter
+  在交易成本後還剩多少
+
+
+C. Session 與 intraday structure 值得單獨研究
+
+5. Bitcoin 有明顯 intraday pattern，不同時段的 volume / volatility / liquidity 不一樣
+來源:
+- https://doi.org/10.1016/j.ribaf.2022.101625
+- https://doi.org/10.1016/j.frl.2019.07.016
+- https://doi.org/10.1016/j.ribaf.2019.01.008
+
+重點:
+- 文獻顯示 Bitcoin 的交易量、波動、流動性在一天內不是平的。
+- London / New York overlap 對 price discovery 很重要。
+- BTC 在歐美股市白天時段常有更高的 volume 與 volatility。
+
+對我們的啟發:
+- 這意味著「什麼時間交易」本身就是策略的一部分。
+- 下一輪很值得單獨測:
+  哪些 UTC 時段有較高勝率 / Sharpe
+  breakout / reversal 在不同 session 是否表現不同
+  是否應該只在高流動時段交易
+
+
+D. Futures / funding / basis 類結構 edge 很值得列入下一輪 survey
+
+6. Perpetual futures 在 crypto 市場占主導，市場結構本身就可能帶來 edge
+來源:
+- https://doi.org/10.1016/j.bir.2025.07.016
+- https://doi.org/10.3390/math14020346
+
+重點:
+- 2025 的 Binance perpetual futures microstructure 研究指出，
+  return volatility per transaction 和 trade size 的關係支持 market microstructure 解釋。
+- 2026 的 funding rate market 研究指出，
+  perpetual futures 約占 crypto futures volume 的 93%，
+  CEX 主導 price discovery，
+  而且雖然有些 spread 看起來很大，但扣掉成本後真正能賺的少很多。
+
+對我們的啟發:
+- funding / basis / perp structure 不是旁支，而是 crypto 市場核心結構。
+- 但這類研究需要額外資料:
+  funding rate
+  perp-spot basis
+  多交易所 / 多合約資料
+- 這條線很值得做，但可能是第二階段，不一定是你現在這個純 OHLCV repo 最快能落地的第一步。
+
+
+三、我對下一輪研究方向的排序
+-----------------------------
+
+第一優先: session-aware intraday momentum / reversal
+
+理由:
+- 文獻支撐最直接
+- 用你現有 BTC 15m 資料就能先做
+- 容易保持 causal
+- 不需要額外先接 funding / order flow 資料
+
+建議假說:
+- H1: 當天前段報酬可預測後段報酬
+- H2: 這種 predictability 只在高量 / 高波動時段明顯
+- H3: 某些 session 偏 momentum，某些 session 偏 reversal
+
+
+第二優先: session filter / time-of-day effect
+
+理由:
+- 很容易驗證
+- 常常能當成策略濾網，而不是獨立 alpha
+- 能直接改善你現在過度「全天亂打」的問題
+
+建議假說:
+- H4: 只在 London/New York overlap 交易，績效比全天交易更好
+- H5: breakout 只在高 liquidity 時段有效
+- H6: 亞洲盤與歐美盤應該分開看，不該共用同一套 entry logic
+
+
+第三優先: volatility / liquidity regime conditional strategy
+
+理由:
+- 目前文獻和你自己的失敗經驗都指向: 同一條規則在不同 regime 可能完全相反
+- 這類濾網比加一堆指標更有意義
+
+建議假說:
+- H7: 同樣的 breakout 在高 volatility regime 才有 edge
+- H8: 同樣的 reversal 在低 liquidity / low jump regime 才有 edge
+
+
+第四優先: funding / basis / perp-specific structure
+
+理由:
+- 很可能更接近 crypto 原生 edge
+- 但需要更多資料與更完整的 execution 假設
+
+建議假說:
+- H9: 極端 funding 之後存在短期 reversal
+- H10: perp-spot basis 偏離可預測短線回歸
+- H11: CEX 主導 price discovery，某些 venue lag 可形成可交易訊號
+
+
+四、我不建議下一輪優先做什麼
+------------------------------
+
+1. 不建議再優先做 SMC / ICT / FVG 類策略
+- 這些規則很容易混入主觀定義或 look-ahead。
+- 目前你的 repo 已經證明這條線風險很高。
+
+2. 不建議從 RSI / MACD / ADX 組合開始
+- 指標可以當 feature 或 filter，但不該先當 strategy hypothesis。
+- 先有市場機制，再決定用什麼量化 proxy。
+
+3. 不建議直接做太複雜的 ML
+- 你現在最大的瓶頸不是模型不夠複雜，而是假說還沒整理乾淨。
+- 在假說不乾淨時上 ML，通常只會更容易 overfit。
+
+
+五、建議接下來實際怎麼做
+------------------------
+
+Step 1. 先做一份 hypothesis backlog
+- 每個假說只寫 4 件事:
+  市場機制
+  可觀測 proxy
+  入場 / 出場邏輯
+  最大風險
+
+Step 2. 第一輪只挑 2 到 3 條假說
+- 不要一次開 10 條。
+- 建議先從:
+  session-aware momentum
+  session-aware reversal
+  volatility / liquidity filtered breakout
+  這三條選兩條開始。
+
+Step 3. 每條假說先做「最小可驗證版本」
+- 先不用做很漂亮。
+- 先確認有沒有方向性的 edge。
+
+Step 4. 成本模型一開始就加進去
+- fee + slippage 要一開始就進回測，不要最後才補。
+
+Step 5. 策略過關後再進 blind test
+- 先鎖參數
+- 再跑 2025-01-01 之後的 blind period
+
+
+六、我建議你這個 repo 下一個實作題目
+-----------------------------------
+
+如果現在就要我接著做，我會先做這個:
+
+題目:
+`session_intraday_research.py`
+
+目標:
+- 研究 BTC 15m 在不同 UTC 時段的報酬、波動、成交量、趨勢延續與均值回歸特性
+- 先不硬下策略，先做 market map
+
+預計輸出:
+- 每小時 / 每 session 的平均報酬、波動、交易量
+- 前 1h / 2h 報酬對後 1h / 2h 報酬的關聯
+- 高量 / 低量 regime 下 momentum vs reversal 的差異
+- 一份 `session_survey_report.md`
+
+為什麼先做這個:
+- 這一步可以把 survey 轉成你自己的資料上的證據
+- 做完之後，再決定該往 momentum 還是 reversal 走，會比現在直接寫策略穩很多
+
+
+七、目前我對這個研究方向的判斷
+------------------------------
+
+我認同你的判斷:
+接下來最重要的不是「再想一個新指標組合」，
+而是「先了解 BTC / crypto 的 intraday 行為到底長什麼樣子」。
+
+如果 survey 做得夠乾淨，後面的策略設計會自然很多:
+- 先知道哪種行為存在
+- 再決定怎麼把它變成可交易規則
+- 最後才是參數微調
+
+
+八、這份 survey 用到的主要來源
+------------------------------
+
+1. Shen, Urquhart, Wang (2022), Bitcoin intraday time-series momentum
+- https://centaur.reading.ac.uk/id/eprint/100181
+
+2. Wen, Bouri, Xu, Zhao (2022), Intraday return predictability in the cryptocurrency markets
+- https://doi.org/10.1016/j.najef.2022.101733
+- https://www.sciencedirect.com/science/article/abs/pii/S1062940822000833
+
+3. Chu, Chan, Zhang (2020), High frequency momentum trading with cryptocurrencies
+- https://doi.org/10.1016/j.ribaf.2019.101176
+
+4. Liu, Tsyvinski (2018 / later RFS), Risks and Returns of Cryptocurrency
+- https://www.nber.org/papers/w24877
+
+5. Li, Sakkas, Urquhart (2022), The intraday dynamics and intraday price discovery of bitcoin
+- https://doi.org/10.1016/j.ribaf.2022.101625
+
+6. Wang, Liu, Hsu (2020), Time-of-day periodicities of trading volume and volatility in Bitcoin exchange
+- https://doi.org/10.1016/j.frl.2019.07.016
+
+7. Koutmos (2019), The intraday dynamics of bitcoin
+- https://doi.org/10.1016/j.ribaf.2019.01.008
+
+8. Pinto (2025), High-frequency dynamics of Bitcoin futures: An examination of market microstructure
+- https://doi.org/10.1016/j.bir.2025.07.016
+
+9. Zhivkov (2026), The Two-Tiered Structure of Cryptocurrency Funding Rate Markets
+- https://doi.org/10.3390/math14020346

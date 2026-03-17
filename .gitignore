@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.claude/
+python.exe
+pyerr.txt
+pyver.txt

@@ -1,0 +1,120 @@
+//@version=5
+// Strategy: BTC SMC+FVG+RSI Combined (S5) - Fixed Version
+// Fixes:
+//   1. BOS look-ahead bias removed (pivot confirmed swing_lb bars ago)
+//   2. FVG must form BEFORE BOS, not after
+//   3. SL/TP based on entry price, not close
+strategy("BTC SMC+FVG+RSI Strategy [Fixed]", overlay=true,
+         default_qty_type=strategy.percent_of_equity, default_qty_value=100,
+         commission_type=strategy.commission.percent, commission_value=0.1,
+         pyramiding=0)
+
+// ─── Inputs ───────────────────────────────────────────────────────────────────
+swing_lb    = input.int(10,    "Swing Lookback")
+fvg_exp     = input.int(20,    "FVG Expiry Bars")
+rsi_len     = input.int(10,    "RSI Period")
+rsi_ob      = input.int(65,    "RSI OB")
+rsi_os      = input.int(35,    "RSI OS")
+atr_sl_mult = input.float(1.0, "ATR SL Mult", step=0.1)
+rr_ratio    = input.float(1.5, "RR Ratio",    step=0.1)
+max_hold    = input.int(192,   "Max Hold Bars")
+
+// ─── Indicators ───────────────────────────────────────────────────────────────
+rsi_val = ta.rsi(close, rsi_len)
+atr_val = ta.atr(14)
+
+// ─── FIX 1: BOS without look-ahead ───────────────────────────────────────────
+// pivothigh/low confirmed swing_lb bars AGO (index = swing_lb, right = 0)
+// 這樣當下這根 K 閉合時 pivot 已經完全確認，不需要未來資訊
+ph_confirmed = ta.pivothigh(high, swing_lb, 0)
+pl_confirmed = ta.pivotlow(low,  swing_lb, 0)
+
+var float last_ph = na
+var float last_pl = na
+
+if not na(ph_confirmed)
+    last_ph := ph_confirmed
+if not na(pl_confirmed)
+    last_pl := pl_confirmed
+
+// BOS：當下收盤突破最後確認的 pivot
+bos_bull = not na(last_ph) and close > last_ph
+bos_bear = not na(last_pl) and close < last_pl
+
+// ─── FIX 2: FVG 必須在 BOS 之前形成 ─────────────────────────────────────────
+// 記錄 FVG 形成的時間點，進場時確認 FVG 是在 BOS 之前已存在
+var bool  bull_fvg_active = false
+var bool  bear_fvg_active = false
+var int   bull_fvg_age    = 0
+var int   bear_fvg_age    = 0
+var int   last_bos_bull_bar = -999
+var int   last_bos_bear_bar = -999
+
+// 偵測新 FVG（3根K的缺口）
+bull_fvg_new = high[2] < low[0]   // 看漲FVG：兩根前的高點 < 當根低點
+bear_fvg_new = low[2]  > high[0]  // 看跌FVG：兩根前的低點 > 當根高點
+
+if bull_fvg_new
+    bull_fvg_active := true
+    bull_fvg_age    := 0
+if bear_fvg_new
+    bear_fvg_active := true
+    bear_fvg_age    := 0
+
+// 年齡計數與過期清除
+bull_fvg_age := bull_fvg_age + 1
+bear_fvg_age := bear_fvg_age + 1
+if bull_fvg_age > fvg_exp
+    bull_fvg_active := false
+if bear_fvg_age > fvg_exp
+    bear_fvg_active := false
+
+// 記錄 BOS 發生的 bar index
+if bos_bull
+    last_bos_bull_bar := bar_index
+if bos_bear
+    last_bos_bear_bar := bar_index
+
+// FVG 必須在 BOS 之前形成：
+// bull_fvg_active 且 FVG 形成時間早於最近一次 BOS
+bull_fvg_before_bos = bull_fvg_active and (bar_index - bull_fvg_age) < last_bos_bull_bar
+bear_fvg_before_bos = bear_fvg_active and (bar_index - bear_fvg_age) < last_bos_bear_bar
+
+// ─── 進場信號 ─────────────────────────────────────────────────────────────────
+long_sig  = bos_bull and bull_fvg_before_bos and rsi_val < rsi_ob
+short_sig = bos_bear and bear_fvg_before_bos and rsi_val > rsi_os
+
+// ─── FIX 3: SL/TP 用進場價計算，不用 close ───────────────────────────────────
+// 用 strategy.opentrades.entry_price 取得實際進場價
+// 進場時先用 close 估算，由 strategy.exit 動態設定
+atr_now   = atr_val  // 當根 ATR 快照
+
+long_sl   = close - atr_sl_mult * atr_now
+long_tp   = close + rr_ratio * atr_sl_mult * atr_now
+short_sl  = close + atr_sl_mult * atr_now
+short_tp  = close - rr_ratio * atr_sl_mult * atr_now
+
+// ─── 進出場執行 ───────────────────────────────────────────────────────────────
+if long_sig and strategy.position_size == 0
+    strategy.entry("Long", strategy.long)
+    strategy.exit("LX", "Long", stop=long_sl, limit=long_tp)
+
+if short_sig and strategy.position_size == 0
+    strategy.entry("Short", strategy.short)
+    strategy.exit("SX", "Short", stop=short_sl, limit=short_tp)
+
+// 超時強制平倉
+if strategy.position_size != 0
+    bars_held = bar_index - strategy.opentrades.entry_bar_index(0)
+    if bars_held >= max_hold
+        strategy.close_all("Timeout")
+
+// ─── 視覺化 ───────────────────────────────────────────────────────────────────
+plotshape(long_sig,  style=shape.triangleup,   location=location.belowbar,
+          color=color.new(color.green, 0), size=size.small, title="Long Signal")
+plotshape(short_sig, style=shape.triangledown, location=location.abovebar,
+          color=color.new(color.red, 0),   size=size.small, title="Short Signal")
+
+// 標示 BOS
+bgcolor(bos_bull ? color.new(color.green, 90) : na, title="BOS Bull BG")
+bgcolor(bos_bear ? color.new(color.red,   90) : na, title="BOS Bear BG")

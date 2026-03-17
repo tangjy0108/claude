@@ -1,0 +1,137 @@
+======================================================================
+  BTC/USDT 15min Strategy Research Pipeline
+======================================================================
+[DATA] Loaded 279,989 bars from cache: 2018-01-01 00:00:00 to 2026-01-01 04:45:00
+[DATA] 244,929 bars | 2018-01-01 00:00:00 ¡÷ 2024-12-31 23:45:00
+
+[MARKET STATE] Computing ADX/ATR...
+[SPLITS] Train=104,656 Val=69,916 Test=70,072
+
+============================================================
+  S1_SMC
+============================================================
+
+[S1_SMC] Scanning 81 combos (of 81 possible)...
+  30/81 done | Passing: 30
+  60/81 done | Passing: 60
+  Passing: 81/81
+  Best score=-3.2946 | Train: Sh=-2.561 n=1249 | Val:   Sh=-3.784 n=856
+
+============================================================
+  S2_ICT
+============================================================
+
+[S2_ICT] Scanning 120 combos (of 162 possible)...
+  30/120 done | Passing: 29
+  60/120 done | Passing: 58
+  90/120 done | Passing: 87
+  120/120 done | Passing: 115
+  Passing: 115/120
+  Best score=-1.9128 | Train: Sh=-1.382 n=1819 | Val:   Sh=-2.267 n=1351
+
+============================================================
+  S3_Harmonic
+============================================================
+
+[S3_Harmonic] Scanning 81 combos (of 81 possible)...
+  30/81 done | Passing: 0
+  60/81 done | Passing: 0
+  Passing: 0/81
+  ELIMINATED: trades 10 < 300
+
+============================================================
+  S4_Wyckoff
+============================================================
+
+[S4_Wyckoff] Scanning 120 combos (of 243 possible)...
+  30/120 done | Passing: 0
+  60/120 done | Passing: 0
+  90/120 done | Passing: 0
+  120/120 done | Passing: 0
+  Passing: 0/120
+  ELIMINATED: trades 0 < 300
+
+============================================================
+  S5_Combined
+============================================================
+
+[S5_Combined] Scanning 120 combos (of 648 possible)...
+  30/120 done | Passing: 30
+  60/120 done | Passing: 52
+  90/120 done | Passing: 67
+  120/120 done | Passing: 78
+  Passing: 78/120
+  Best score=7.1822 | Train: Sh=6.382 n=1329 | Val:   Sh=7.716 n=1154
+
+============================================================
+  S6_Free
+============================================================
+
+[S6_Free] Scanning 120 combos (of 13122 possible)...
+  30/120 done | Passing: 21
+  60/120 done | Passing: 41
+  90/120 done | Passing: 66
+  120/120 done | Passing: 94
+  Passing: 94/120
+  Best score=-2.1547 | Train: Sh=-1.928 n=2150 | Val:   Sh=-2.306 n=1515
+
+======================================================================
+  WINNER: S5_Combined
+  Combined Score: 7.1822
+  Params: {'lookback': 10, 'fvg_window': 30, 'rsi_period': 10, 'rsi_ob': 65, 'rsi_os': 30, 'atr_mult_sl': 1.0, 'rr_ratio': 1.5}
+======================================================================
+
+[TEST] Running test set evaluation...
+  Sharpe=4.281 | Trades=1224 | Ann=110.3% | DD=-7.5% | WR=72.3%
+
+[OVERFIT] Val=7.716 Test=4.281 Threshold=4.629 ¡÷ OVERFITTING
+
+[STRESS] Generalization tests...
+  [bull] Sharpe=8.315 Trades=752 Ann=952.3%
+  [bear] Sharpe=6.870 Trades=500 Ann=343.8%
+  [ranging] Sharpe=5.558 Trades=373 Ann=153.6%
+  All pass (Sharpe > 0.5): True
+
+[CHARTS] Generating...
+[CHART] C:\Users\lini\Downloads\btc-strategy\charts\equity_curve.png
+[CHART] C:\Users\lini\Downloads\btc-strategy\charts\monthly_trades.png
+[CHART] C:\Users\lini\Downloads\btc-strategy\charts\market_regime_performance.png
+[CHART] C:\Users\lini\Downloads\btc-strategy\charts\strategy_comparison.png
+
+[PINE] Generating Pine Script v5...
+[PINE] C:\Users\lini\Downloads\btc-strategy\strategy.pine
+[REPORT] C:\Users\lini\Downloads\btc-strategy\report.md
+[README] C:\Users\lini\Downloads\btc-strategy\README.md
+
+======================================================================
+  FINAL SUMMARY
+======================================================================
+  Winner    : S5_Combined
+  Params    : {'lookback': 10, 'fvg_window': 30, 'rsi_period': 10, 'rsi_ob': 65, 'rsi_os': 30, 'atr_mult_sl': 1.0, 'rr_ratio': 1.5}
+
+  TRAIN  Sharpe=6.382  Trades=1329  Ann=298.7%  DD=-11.4%  WR=74.6%
+  VAL    Sharpe=7.716  Trades=1154  Ann=638.0%  DD=-7.3%  WR=73.0%
+  TEST   Sharpe=4.281  Trades=1224  Ann=110.3%  DD=-7.5%  WR=72.3%
+
+  Monthly (test): min=25 max=71 avg=51.0
+  Avg Hold: 0.9h | Max Consec Loss: 7
+  Profit Factor: 1.77 | Avg RR: 1.82
+
+  Overfitting: YES
+
+  Stress Tests:
+    bull    : Sharpe=8.315  PASS
+    bear    : Sharpe=6.870  PASS
+    ranging : Sharpe=5.558  PASS
+
+  Performance Targets:
+    PASS: Sharpe > 1.0
+    PASS: Ann Ret > 30%
+    PASS: Max DD < 25%
+    PASS: Win Rate > 45%
+    PASS: Test Trades>=200
+
+  Files: research.py, report.md, README.md, strategy.pine,
+         charts/{equity_curve,monthly_trades,market_regime_performance,strategy_comparison}.png
+
+Done.
