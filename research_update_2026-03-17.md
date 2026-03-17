@@ -61,6 +61,68 @@ Interpretation:
 - The weak point is the acceptance proxy, not the existence of trend or value.
 - A single 15m bar is probably too thin to represent true acceptance.
 
+### 3. High-Sample Value-Area Family Scan
+
+Hypothesis:
+- Before doing more narrow strategy work, we should identify a broad event family with enough samples.
+- Then we can study what that family is missing.
+
+Implementation:
+- File: `value_area_family_scan.py`
+- Families tested:
+  - `reenter`
+  - `leave`
+  - `hold2`
+- Value references:
+  - `1h_poc`
+  - `1h_mid`
+- Also compared:
+  - no trend filter
+  - aligned `4h` trend
+
+Result:
+- This step succeeded in finding truly high-sample families.
+- `leave_up/down` were the largest by far.
+- `reenter_up/down` also met the sample targets across many variants.
+- `hold2` sometimes improved the raw re-entry family, but sample size dropped.
+- No high-sample family passed the practical trading filters.
+
+Interpretation:
+- This was still useful because it changed the quality of the search.
+- We are no longer guessing on tiny event counts.
+- Broadly:
+  - `leave` was the most common family, but also very noisy
+  - `reenter` was less bad than `leave`
+  - `4h` trend alignment reduced damage materially
+  - `hold2` helped in some `1h_poc` comparisons, which supports the idea that acceptance is a sequence
+
+### 4. Leave-Value Fade Test
+
+Hypothesis:
+- If following `leave_up/down` is bad, maybe those events are better treated as failed acceptance and faded back to value.
+
+Implementation:
+- File: `value_area_leave_fade_search.py`
+- Event base:
+  - `leave_up`
+  - `leave_down`
+- Trade:
+  - opposite direction, back toward the value center
+- Exit:
+  - fixed time
+  - or target back to center
+
+Result:
+- No leave-fade rule passed the practical filters.
+- It was still better than following raw `leave` in many cases, but still negative.
+- `time` exit was better than `to_center`.
+- `4h` trend context improved the fade rules a lot, but not enough.
+
+Interpretation:
+- This matters because it tells us the problem with `leave` is deeper than "we traded the wrong direction."
+- Raw leave-value is not just mis-signed.
+- It is probably too noisy as a first-order event, even when treated as a contrarian setup.
+
 ## Key lessons added this round
 
 ### Lesson 1
@@ -104,6 +166,17 @@ That is useful because it points us toward a better question:
 
 What sequence shows that the market has actually accepted a direction again?
 
+### Lesson 5
+
+Not every weak momentum family becomes good when reversed.
+
+This round tested that directly:
+- `leave-value continuation` was bad
+- `leave-value fade` was also bad
+
+That means the problem is not only directional choice.
+The event family itself may be too noisy, too early, or too shallow.
+
 ## Current best reading of the market logic
 
 The working hypothesis now is:
@@ -111,25 +184,27 @@ The working hypothesis now is:
 1. Raw break is not enough.
 2. Raw stretch away from value is not enough.
 3. Raw one-bar reclaim is not enough.
-4. The real edge, if it exists cross-asset, may live in how price behaves around value over a short sequence of bars.
+4. Raw leave-value is too noisy, even when reversed.
+5. The real edge, if it exists cross-asset, may live in how price behaves around value over a short sequence of bars after re-entry.
 
 That means the next research direction should be:
 
-- study `acceptance sequence` around `1h/4h` value areas
+- study `reentry -> hold / retest / confirmation` around `1h/4h` value areas
+- prioritize `reenter` over `leave` as the base event family
 - test whether re-entry plus hold is stronger than single-bar trigger
 - use break logic only as one component inside a broader structure, not as the whole strategy
 
 ## Immediate next step
 
-Build a new study around:
+Build the next study around:
 
-`value-area re-acceptance sequence`
+`high-sample reentry acceptance sequence`
 
 Example structure:
 - higher-timeframe trend or directional bias exists
-- price pulls back into `1h/4h` value area
-- price re-enters the area or exits it in trend direction
-- the next 2 to 4 bars hold that regain instead of immediately rejecting it
+- price moves from outside value back into or back through a `1h/4h` value area
+- the next 1 to 3 bars hold that regain instead of immediately rejecting it
+- an optional retest does not fail
 - trade only after the sequence confirms acceptance
 
 ## Process update

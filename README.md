@@ -56,6 +56,19 @@ Summary:
 - "Far from value + rejection = revert" was too naive.
 - "Trend pullback + one strong 15m bar = continuation" was also too fragile.
 
+### 4. High-sample value-area families are now mapped
+
+Files:
+- `value_area_family_scan.py`
+- `value_area_family_scan_report.md`
+- `value_area_leave_fade_search.py`
+- `value_area_leave_fade_report.md`
+
+Summary:
+- `leave-value` is a genuinely high-sample family, but too noisy both as continuation and as fade.
+- `reenter` is less bad than `leave`, which makes it the better base family for the next iteration.
+- Small acceptance sequences help conceptually, but we still need a cleaner way to preserve sample size while improving event quality.
+
 ## Active Research Method
 
 The current process is now:
@@ -73,13 +86,13 @@ This is the opposite of stacking many indicators and hoping a low-sample setup w
 
 The next strategy family should focus on:
 
-`value-area re-acceptance sequence`
+`high-sample reentry acceptance sequence`
 
 Working idea:
 - a higher-timeframe directional bias exists
-- price interacts with a `1h/4h` value area
-- price regains or leaves that area in one direction
-- the next few bars confirm that acceptance instead of immediately failing
+- price comes back into a `1h/4h` value area from outside
+- price regains that area in one direction
+- the next few bars confirm that regain instead of immediately failing
 
 The main goal is to find a structure with:
 - more trades
@@ -96,4 +109,6 @@ Start here:
 Recent reports:
 - `value_reversion_strategy_report.md`
 - `trend_pullback_acceptance_report.md`
+- `value_area_family_scan_report.md`
+- `value_area_leave_fade_report.md`
 - `practical_formula_candidate.md`
